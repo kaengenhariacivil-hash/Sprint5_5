@@ -26,3 +26,4 @@ def test_get_age_group():
     assert get_age_group(65) == 'idosos'
     assert get_age_group(80) == 'idosos'
     assert get_age_group(150) == 'desconhecido'
+    
