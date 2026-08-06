@@ -1,0 +1,1 @@
+print('This is my first Python script written in VS code')

@@ -1,73 +1,50 @@
 import pandas as pd
-import scipy.stats
+import plotly.express as px
 import streamlit as st
-import time
 
-# 1. Estado da sessão (preservado entre reexecuções)
-if 'experiment_no' not in st.session_state:
-    st.session_state['experiment_no'] = 0
+# Título e Cabeçalho do Aplicativo
+st.header('Análise de Vendas de Veículos - Dashboard Interativo')
+st.write('Selecione as opções abaixo para visualizar a análise exploratória dos dados de veículos.')
 
-if 'df_experiment_results' not in st.session_state:
-    st.session_state['df_experiment_results'] = pd.DataFrame(
-        columns=['no', 'iterations', 'mean']
-    )
+# Lendo os dados na raiz do projeto
+car_data = pd.read_csv('vehicles_us.csv')  # Ajuste para 'vehicles.csv' se o seu arquivo estiver sem o '_us'
 
-# 2. Interface (Cabeçalho e espaço do gráfico)
-st.header('Jogando uma moeda')
-chart_placeholder = st.empty()
+# --- OPÇÃO COM CAIXAS DE SELEÇÃO (CHECKBOX) ---
+st.subheader('Visualização por Caixas de Seleção')
 
+# Caixa de seleção para Histograma
+build_histogram = st.checkbox('Criar um histograma da quilometragem (odometer)')
 
-# 3. Função de simulação do lançamento
-def toss_coin(n):
-    trial_outcomes = scipy.stats.bernoulli.rvs(p=0.5, size=n)
+if build_histogram:
+    st.write('Criando um histograma para a coluna odometer')
+    fig_hist = px.histogram(car_data, x="odometer", title="Distribuição do Odômetro dos Veículos")
+    st.plotly_chart(fig_hist, use_container_width='stretch')
 
-    mean = None
-    outcome_no = 0
-    outcome_1_count = 0
-    means_history = [0.5]  # Ponto inicial
+# Caixa de seleção para Gráfico de Dispersão
+build_scatter = st.checkbox('Criar um gráfico de dispersão (Preço vs Odômetro)')
 
-    for r in trial_outcomes:
-        outcome_no += 1
-        if r == 1:
-            outcome_1_count += 1
-        mean = outcome_1_count / outcome_no
-        means_history.append(mean)
-
-        # Atualiza o gráfico no placeholder
-        chart_placeholder.line_chart(means_history)
-        time.sleep(0.05)
-
-    return mean
+if build_scatter:
+    st.write('Criando um gráfico de dispersão comparando Preço e Odômetro')
+    fig_scatter = px.scatter(car_data, x="odometer", y="price", title="Relação entre Preço e Odômetro")
+    st.plotly_chart(fig_scatter, use_container_width='stretch')
 
 
-# 4. Widgets de Entrada (Aparecem apenas UMA vez)
-number_of_trials = st.slider('Número de tentativas?', 1, 1000, 10)
-start_button = st.button('Executar')
+# --- OPÇÃO ALTERNATIVA COM BOTÕES ---
+st.write("---")
+st.subheader('Visualização por Botões')
 
-# 5. Execução ao clicar no botão
-if start_button:
-    st.write(f'Executando o experimento de {number_of_trials} tentativas.')
+col1, col2 = st.columns(2)
 
-    st.session_state['experiment_no'] += 1
-    mean = toss_coin(number_of_trials)
+with col1:
+    hist_button = st.button('Gerar Histograma')
+    if hist_button:
+        st.write('Criando um histograma para o conjunto de dados...')
+        fig = px.histogram(car_data, x="odometer", title="Histograma de Quilometragem")
+        st.plotly_chart(fig, use_container_width='stretch')
 
-    # Registra no histórico
-    st.session_state['df_experiment_results'] = pd.concat(
-        [
-            st.session_state['df_experiment_results'],
-            pd.DataFrame(
-                data=[
-                    [st.session_state['experiment_no'], number_of_trials, mean]
-                ],
-                columns=['no', 'iterations', 'mean'],
-            ),
-        ],
-        axis=0,
-    )
-
-    st.session_state['df_experiment_results'] = (
-        st.session_state['df_experiment_results'].reset_index(drop=True)
-    )
-
-# 6. Exibição da Tabela Final
-st.write(st.session_state['df_experiment_results'])
+with col2:
+    scatter_button = st.button('Gerar Gráfico de Dispersão')
+    if scatter_button:
+        st.write('Criando um gráfico de dispersão para o conjunto de dados...')
+        fig = px.scatter(car_data, x="odometer", y="price", title="Dispersão: Preço vs Quilometragem")
+        st.plotly_chart(fig, use_container_width='stretch')
